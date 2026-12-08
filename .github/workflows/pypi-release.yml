@@ -1,0 +1,31 @@
+name: PyPI release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: uv run --locked --extra fast --group dev python -m pytest -q
+      - name: Build distribution
+        run: uv build
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
